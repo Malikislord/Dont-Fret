@@ -3120,28 +3120,64 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 <script>
 (function () {
   var KEY = 'df-tour-done';
+  // view: which instrument view the step needs; mode: scales or chords (guitar and bass only); parent: highlight the control's wrapper
   var STEPS = [
-    { sel: '.viewswitch', t: 'Pick your instrument', d: 'Switch between guitar and bass, or piano. Plug in a MIDI keyboard on the piano view and the app listens as you play.' },
-    { sel: '#insts', t: 'Choose your instrument', d: '6-string guitar, or 4, 5 or 6-string bass. Need a different tuning? Open "Change the tuning" underneath.' },
+    { sel: '.viewswitch', t: 'Pick your instrument', d: 'Switch between guitar and bass, or piano. The tour will visit both.' },
+    { sel: '#insts', t: 'Guitar or bass', d: 'Choose 6-string guitar, or 4, 5 or 6-string bass. Need a different tuning? Open "Change the tuning" underneath.' },
+    { sel: '#tunerBox', t: 'Tuner', d: 'Tap a string to hear its reference note, so you can tune up before you play.' },
     { sel: '#keys', t: 'Choose a key', d: 'Tap the key you want to play in. The map updates straight away.' },
+    { sel: '#mode-scales', parent: true, t: 'Scales or Chords', d: 'Scales shows every note of a scale on the neck. Chords shows chord shapes. We’ll look at Chords in a moment.' },
     { sel: '#scaleRow', t: 'Choose a scale', d: 'Major, minor, modes, pentatonics and more. Switch the labels between note names and intervals.' },
-    { sel: '#play', t: 'Press Play', d: 'Hear the scale with a count-in and click, and play along. Use Practice for the speed trainer, and Settings for loops and more.' },
-    { sel: '#mode-chords', t: 'Try Chords', d: 'Switch from Scales to Chords to see chord shapes up the neck. You can come back to this tour any time with the Quick tour button.' }
+    { sel: '#play', t: 'Press Play', d: 'Hear the scale with a count-in and click, and play along. Change the speed with the BPM box.' },
+    { sel: '.seg.practice', parent: true, t: 'Practice', d: 'Play along is the default. Speed trainer gradually raises the tempo. Listen hears you play and checks your notes (beta).' },
+    { sel: '#setBtn', t: 'Settings', d: 'Notes per beat, click, count-in and loop live here, tucked out of the way.' },
+    { sel: '#fretStrip', t: 'Choose your frets', d: 'Drag the ends to show more or fewer frets, or drag the middle to slide along the neck. The buttons below jump to common ranges.' },
+    { sel: '#themeSel', parent: true, t: 'Colours', d: 'Pick a colour theme. Tick "Highlight chord tones" to colour the root, 3rd, 5th and 7th so you can see the chord inside the scale.' },
+    { sel: '#chordChips', parent: true, mode: 'chords', t: 'Chords', d: 'Tap a chord in the key. Below it you can choose triads or 7ths, root position or inversions, and different shapes up the neck. Press Play to hear them.' },
+    { sel: '#midiBtn', view: 'piano', t: 'Piano and MIDI keyboard', d: 'Plug in a USB MIDI keyboard (Chrome or Edge on a laptop or Android) and the app lights up the keys you press and checks what you play.' },
+    { sel: '.hands-row', view: 'piano', t: 'Hands', d: 'Practise the right hand, the left hand, or both together.' },
+    { sel: '[aria-label="Piano options"]', view: 'piano', t: 'Falling notes', d: 'Turn on falling notes to see what’s coming, like a play-along video. You can also change the keyboard background.' }
   ];
-  var i = 0, shade, card, block, list = [];
+  var i = 0, shade, card, block, orig = {};
   function $(s) { return document.querySelector(s); }
-  function vis(el) { return el && el.offsetParent !== null && el.getBoundingClientRect().width > 0; }
+  function vis(el) { return !!el && el.offsetParent !== null && el.getBoundingClientRect().width > 0; }
+  function target(s) { var el = $(s.sel); return el && s.parent ? el.parentNode : el; }
   function done() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
-  function close() { document.documentElement.style.overflow = ''; document.body.style.touchAction = ''; [shade, card, block].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); }); shade = card = block = null; removeEventListener('resize', place); removeEventListener('keydown', key, true); done(); }
+  function pressed(id) { var b = $(id); return !!b && (b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-checked') === 'true'); }
+  function ensure(s) {
+    var v = s.view || 'fret', m = s.mode || 'scales';
+    if (!pressed(v === 'piano' ? '#view-piano' : '#view-fret')) $(v === 'piano' ? '#view-piano' : '#view-fret').click();
+    if (v === 'fret') { if (pressed('#mode-chords') !== (m === 'chords')) $(m === 'chords' ? '#mode-chords' : '#mode-scales').click(); }
+  }
+  function restore() {
+    try {
+      if (!pressed('#view-fret')) $('#view-fret').click();
+      if (pressed('#mode-chords') !== orig.chords) $(orig.chords ? '#mode-chords' : '#mode-scales').click();
+      if (orig.view === 'piano' && !pressed('#view-piano')) $('#view-piano').click();
+    } catch (e) {}
+  }
+  function close() {
+    document.documentElement.style.overflow = ''; document.body.style.touchAction = '';
+    [shade, card, block].forEach(function (n) { if (n && n.parentNode) n.parentNode.removeChild(n); });
+    var was = !!card; shade = card = block = null;
+    removeEventListener('resize', place); removeEventListener('keydown', key, true);
+    if (was) restore(); done();
+  }
   function key(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
   }
-  function go(d) { var n = i + d; if (n < 0) return; if (n >= list.length) { close(); return; } i = n; show(); }
+  function go(d) {
+    var n = i + d;
+    while (n >= 0 && n < STEPS.length) { ensure(STEPS[n]); if (vis(target(STEPS[n]))) break; n += d; }
+    if (n < 0) return;
+    if (n >= STEPS.length) { close(); return; }
+    i = n; show();
+  }
   function place() {
     if (!card) return;
-    var el = $(list[i].sel); if (!vis(el)) return;
+    var el = target(STEPS[i]); if (!vis(el)) return;
     var r = el.getBoundingClientRect(), pad = 6;
     shade.style.left = (r.left - pad) + 'px'; shade.style.top = (r.top - pad) + 'px';
     shade.style.width = (r.width + pad * 2) + 'px'; shade.style.height = (r.height + pad * 2) + 'px';
@@ -3152,22 +3188,20 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     card.style.top = top + 'px'; card.style.left = left + 'px';
   }
   function show() {
-    var s = list[i], el = $(s.sel);
-    el.scrollIntoView({ block: 'center', behavior: 'instant' in window ? 'auto' : 'auto' });
+    var s = STEPS[i], el = target(s);
+    el.scrollIntoView({ block: 'center' });
     card.querySelector('h3').textContent = s.t;
     card.querySelector('p').textContent = s.d;
-    card.querySelector('.tour-count').textContent = (i + 1) + ' of ' + list.length;
+    card.querySelector('.tour-count').textContent = (i + 1) + ' of ' + STEPS.length;
     card.querySelector('.tour-back').hidden = i === 0;
-    card.querySelector('.tour-next').textContent = i === list.length - 1 ? 'Done' : 'Next';
+    card.querySelector('.tour-next').textContent = i === STEPS.length - 1 ? 'Done' : 'Next';
     setTimeout(place, 60); setTimeout(place, 350); place();
   }
   function start() {
     if (card) return;
     window.scrollTo(0, 0);
+    orig = { view: pressed('#view-piano') ? 'piano' : 'fret', chords: pressed('#mode-chords') };
     document.documentElement.style.overflow = 'hidden'; document.body.style.touchAction = 'none';   // lock the page: only the tour moves it
-    list = STEPS.filter(function (s) { return vis($(s.sel)); });
-    if (!list.length) return;
-    i = 0;
     block = document.createElement('div'); block.className = 'tour-block';
     shade = document.createElement('div'); shade.className = 'tour-shade';
     card = document.createElement('div'); card.className = 'tour-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Quick tour');
@@ -3177,7 +3211,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     card.querySelector('.tour-back').onclick = function () { go(-1); };
     card.querySelector('.tour-next').onclick = function () { go(1); };
     addEventListener('resize', place); addEventListener('keydown', key, true);
-    show(); card.querySelector('.tour-next').focus();
+    i = -1; go(1); card.querySelector('.tour-next').focus();
   }
   document.getElementById('helpBtn').addEventListener('click', start);
   window.dfStartTour = start;
