@@ -1,5 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Don't Fret</title>
+<meta name="description" content="Don't Fret: scales, chords and practice for guitar, bass and piano.">
+</head>
+<body style="margin:0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;600&display=swap">
 <style>
 /* ===== Don't Fret welcome screen (sits over the app until Enter) ===== */
@@ -73,6 +80,8 @@ function show(){
 }
 addEventListener('pageshow', function(e){ if(e.persisted) show(); });
 btn.addEventListener('click', enter);
+// coming back with the browser's Back button can restore the page as it was left: reload so the welcome screen shows again
+addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
 addEventListener('keydown', function(e){ if(!STOP && (e.key==='Enter'||e.key===' ') && document.activeElement!==btn){ e.preventDefault(); enter(); } });
 })();
 </script>
@@ -255,6 +264,18 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .size-hint { font-size: .82rem; color: var(--muted); }
 .listen-btn { font-weight: 600; }
+.mdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 7px; vertical-align: 1px; }
+.mdot.on { background: #22C55E; box-shadow: 0 0 8px #22C55E; }
+.midi-status { color: var(--muted); font-size: .9rem; }
+.midi-help summary { cursor: pointer; font-size: .88rem; color: var(--muted); }
+.midi-test { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.35); font-size: .92rem; }
+.midi-test[hidden] { display: none; }
+.midi-test .mt-key { min-width: 46px; height: 46px; border-radius: 10px; display: grid; place-items: center; font: 700 1rem var(--font-mono, monospace); background: var(--bg); border: 2px solid #22C55E; color: var(--ink); }
+.midi-test.ok .mt-key { background: #22C55E; color: #05150B; }
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .rotate-hint:not([hidden]) { display: block; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--line); color: var(--muted); font-size: .86rem; }
+}
 .listen-btn[aria-pressed="true"] { background: #15803D; border-color: #15803D; color: #fff; }
 .listenbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .lb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -491,6 +512,23 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       <label class="check"><input type="checkbox" id="loopOn"> Loop</label>
       <button type="button" id="listen" class="listen-btn scale-only" aria-pressed="false">Listen <span class="beta">beta</span></button>
       <button type="button" id="trainerBtn" aria-pressed="false" aria-expanded="false">Speed trainer</button>
+      <button type="button" id="midiBtn" class="piano-only" aria-pressed="false" aria-expanded="false"><span class="mdot" id="midiDot"></span>Keyboard</button>
+    </div>
+    <div class="trainerbox" id="midibox" hidden>
+      <div class="tb-row">
+        <button type="button" id="midiConnect" class="play-btn">Connect keyboard</button>
+        <span class="midi-status" id="midiStatus">Not connected</span>
+      </div>
+      <div class="midi-test" id="midiTest" hidden><span class="mt-key" id="midiTestKey">?</span><span id="midiTestText">Press any key on your keyboard to check it works.</span></div>
+      <div class="tb-row">
+        <label class="check"><input type="checkbox" id="midiWait"> Wait for me</label>
+        <label class="check"><input type="checkbox" id="midiSound"> App plays my notes</label>
+      </div>
+      <p class="tb-note">Keys you press light up green, and each note is marked right or wrong as you play along. <b>Wait for me</b> pauses on every step until you press the right keys.</p>
+      <details class="midi-help"><summary>How to connect</summary>
+        <p class="tb-note">Plug your keyboard or digital piano into the computer with a USB cable (or pair it as Bluetooth MIDI), switch it on, then press <b>Connect keyboard</b> and allow access when the browser asks. Works in Chrome, Edge and Firefox on a computer, and Chrome on Android. iPhone and iPad browsers don't support MIDI yet; tapping the keys on screen still works, including Wait for me.</p>
+      </details>
+      <div class="tb-stat" id="midiScore"></div>
     </div>
     <div class="trainerbox" id="trainerbox" hidden>
       <div class="tb-row">
@@ -542,6 +580,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       <button type="button" id="vNext" aria-label="Next voicing">&#9654;</button>
     </div>
     <div class="chord-only"><p class="vmap-cap">Where each shape sits on the neck</p><div class="vmap" id="vmap"></div></div>
+    <div class="rotate-hint piano-only" id="rotateHint">Turn your phone sideways for a bigger keyboard.</div>
     <div class="sizebar">
       <div class="seg" role="group" aria-label="View size">
         <button type="button" id="zoom-l">Large</button>
@@ -1218,6 +1257,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   function drawBoard() { if (S.view === 'piano') drawKeys(scaleMap()); else if (chordsOn()) drawChordNeck(); else drawNeck(scaleMap()); }
   function applyView() {
     var piano = S.view === 'piano', chords = chordsOn(), i, els;
+    if (!piano) { $('midibox').hidden = true; $('midiBtn').setAttribute('aria-expanded', 'false'); }
     els = document.querySelectorAll('.fret-only, .piano-only, .scale-only, .chord-only');
     for (i = 0; i < els.length; i++) {
       var c = els[i].classList;
@@ -1229,6 +1269,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     if (!piano) $('neck').setAttribute('aria-label', 'Fretboard showing the selected scale');
   }
   function renderPianoPanel() {
+    renderMidi();
     $('hand-rh').setAttribute('aria-pressed', S.hands === 'rh');
     $('hand-lh').setAttribute('aria-pressed', S.hands === 'lh');
     $('hand-both').setAttribute('aria-pressed', S.hands === 'both');
@@ -1528,6 +1569,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     if (!a) { setPlayText('This browser cannot play audio.'); return; }
     var positions = null, seq;
     if (S.view === 'piano') {
+      if (MI.wait && !TR.active) { startWait(); return; }
+      MI.hits = 0; MI.wrong = 0; MI.expected = 0; showMidiScore();
       seq = buildPianoSeq();
       var uniq = {}; seq.forEach(function (ev) { ev.notes.forEach(function (n) { uniq[n.m] = 1; }); });
       var missing = Object.keys(uniq).filter(function (m) { return !PIANO['p:' + m + ':' + S.aref + ':' + a.sampleRate]; });
@@ -1564,6 +1607,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     P.raf = requestAnimationFrame(frame);
   }
   function stopPlay() {
+    if (MI.W) { stopWait(); return; }
     if (!P) return;
     if (TR.active) { TR.active = false; clearTimeout(TR.decideT); S.loop = $('loopOn').checked; setTimeout(trRender, 0); }
     clearInterval(P.timer); cancelAnimationFrame(P.raf);
@@ -1598,7 +1642,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
         else pluck(ev.m, P.next, P.stepDur);
       }
       P.queue.push({t:P.next, ev:ev, beat:beat, bar:Math.floor(P.step / S.npb / 4) + 1});
-      if (ev.notes) fallLog({ t:P.next, dur:P.stepDur, notes:ev.notes, line:onBeat ? (beat === 0 ? 2 : 1) : 0, afterCount:!!P.fresh });
+      if (ev.notes) { fallLog({ t:P.next, dur:P.stepDur, notes:ev.notes, line:onBeat ? (beat === 0 ? 2 : 1) : 0, afterCount:!!P.fresh }); MI.expected += ev.notes.filter(Boolean).length; }
       P.fresh = false;
       P.idx++; P.step++; P.next += P.stepDur;
     }
@@ -1609,7 +1653,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     while (P.queue.length && P.queue[0].t <= now) { var it = P.queue.shift(); if (it.runEnd) trRunEnded(); else changed = it; }
     if (changed) {
       if (changed.end) {
-        var fin = L.on ? listenSummary() : '';
+        var fin = L.on ? listenSummary() : midiSummary();
         stopPlay(); setPlayText('Finished.' + (fin ? ' ' + fin : ' Press Play to go again.')); return;
       }
       if (changed.count !== undefined) {
@@ -1790,6 +1834,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       if (cueOnKey(m)) out.push('<rect x="' + (x + 2) + '" y="' + top + '" width="' + (ww - 4) + '" height="' + (kh - 1.5) + '" rx="4" fill="' + playColor() + '" fill-opacity=".4" stroke="' + playColor() + '" stroke-width="3.5" style="' + cueStyle() + '" pointer-events="none"/>');
       if (playing[m]) { pressed(x, top, ww, kh, playing[m], 4); curXs.push(x + ww / 2); }
       if (S.flash && S.flash.key === 'm' + m) out.push('<rect x="' + (x + 3) + '" y="' + (top + 4) + '" width="' + (ww - 6) + '" height="' + (kh - 8) + '" rx="4" fill="' + (S.flash.ok ? '#16A34A' : '#DC2626') + '" opacity=".55" pointer-events="none"/>');
+      if (MI.held[m]) out.push('<rect x="' + (x + 4) + '" y="' + (top + 6) + '" width="' + (ww - 8) + '" height="' + (kh - 12) + '" rx="4" fill="#22C55E" fill-opacity=".3" stroke="#16A34A" stroke-width="3" pointer-events="none"/>');
+      if (MI.flash[m] !== undefined) out.push('<rect x="' + (x + 3) + '" y="' + (top + 4) + '" width="' + (ww - 6) + '" height="' + (kh - 8) + '" rx="4" fill="' + (MI.flash[m] ? '#16A34A' : '#DC2626') + '" opacity=".5" pointer-events="none"/>');
       badge(x + ww / 2, top + kh - 38, 30, m % 12, sm.map[m % 12], false);
       if (playing[m]) fingerBubble(x + ww / 2, top + kh - 54, playing[m]);
       if (m % 12 === 0) out.push('<text class="fretnum" style="fill:' + txt + '" x="' + (x + ww / 2) + '" y="' + (top + kh + 16) + '">C' + (m / 12 - 1) + '</text>');
@@ -1805,6 +1851,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       if (cueOnKey(m)) out.push('<rect x="' + (x - 1.5) + '" y="' + top + '" width="' + (bw + 3) + '" height="' + bh + '" rx="3" fill="' + playColor() + '" fill-opacity=".5" stroke="' + playColor() + '" stroke-width="3" style="' + cueStyle() + '" pointer-events="none"/>');
       if (playing[m]) { pressed(x - 1.5, top, bw + 3, bh, playing[m], 3); curXs.push(x + bw / 2); }
       if (S.flash && S.flash.key === 'm' + m) out.push('<rect x="' + (x + 1) + '" y="' + (top + 2) + '" width="' + (bw - 2) + '" height="' + (bh - 4) + '" rx="3" fill="' + (S.flash.ok ? '#16A34A' : '#DC2626') + '" opacity=".8" pointer-events="none"/>');
+      if (MI.held[m]) out.push('<rect x="' + (x + 2) + '" y="' + (top + 3) + '" width="' + (bw - 4) + '" height="' + (bh - 6) + '" rx="3" fill="#22C55E" fill-opacity=".45" stroke="#22C55E" stroke-width="2.5" pointer-events="none"/>');
+      if (MI.flash[m] !== undefined) out.push('<rect x="' + (x + 1) + '" y="' + (top + 2) + '" width="' + (bw - 2) + '" height="' + (bh - 4) + '" rx="3" fill="' + (MI.flash[m] ? '#16A34A' : '#DC2626') + '" opacity=".75" pointer-events="none"/>');
       badge(x + bw / 2, top + bh - 27, 21, m % 12, sm.map[m % 12], true);
       if (playing[m]) fingerBubble(x + bw / 2, top + bh - 40, playing[m]);
     }
@@ -1831,6 +1879,156 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     svg.setAttribute('aria-label', FH ? 'Piano keyboard with falling notes for the selected scale' : 'Piano keyboard showing the selected scale');
     svg.innerHTML = html;
     if (FH) fallRender();
+  }
+
+
+  // ================= Keyboard input (Web MIDI) and "Wait for me" =================
+  var MI = { access:null, on:false, names:[], held:{}, flash:{}, wait:false, sound:false, hits:0, wrong:0, expected:0, W:null };
+  try { var mj = JSON.parse(localStorage.getItem('fsm-midi') || '{}'); MI.wait = !!mj.wait; MI.sound = !!mj.sound; } catch (e) {}
+  function saveMidi() { try { localStorage.setItem('fsm-midi', JSON.stringify({ wait:MI.wait, sound:MI.sound })); } catch (e) {} }
+  function midiStatus(t) { $('midiStatus').textContent = t; }
+  function renderMidi() {
+    $('midiDot').className = 'mdot' + (MI.on ? ' on' : '');
+    $('midiBtn').setAttribute('aria-pressed', String(MI.on));
+    $('midiConnect').textContent = MI.on ? 'Reconnect' : 'Connect keyboard';
+    $('midiWait').checked = MI.wait; $('midiSound').checked = MI.sound;
+  }
+  function midiConnect(quiet) {
+    if (!navigator.requestMIDIAccess) {
+      midiStatus(IOS ? 'iPhone and iPad browsers can’t use MIDI keyboards yet. Use Chrome or Edge on a computer, or Chrome on Android. You can still tap the keys on screen, and Wait for me works with taps.'
+                     : 'This browser can’t use MIDI keyboards. Use Chrome or Edge on a computer, or Chrome on Android. You can still tap the keys on screen.');
+      return;
+    }
+    if (!quiet) midiStatus('Asking the browser for access…');
+    navigator.requestMIDIAccess({ sysex:false }).then(function (acc) {
+      MI.access = acc; acc.onstatechange = midiScan; midiScan();
+    }, function () {
+      if (quiet) return;
+      midiStatus('MIDI was blocked. Allow it when the browser asks (or in the address bar). Previews inside Claude block it; the live site works.');
+    });
+  }
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function midiScanTest() {
+    var box = $('midiTest');
+    if (!MI.on) { box.hidden = true; return; }
+    if (!MI.tested) { box.hidden = false; box.className = 'midi-test'; $('midiTestKey').textContent = '?'; $('midiTestText').textContent = 'Press any key on your keyboard to check it works.'; }
+  }
+  function midiTested(m) {
+    if (MI.tested) return;
+    MI.tested = true; var box = $('midiTest');
+    box.hidden = false; box.className = 'midi-test ok'; $('midiTestKey').textContent = noteLabel(m);
+    $('midiTestText').textContent = 'Working: the app heard ' + noteLabel(m) + '. Press Play to play along, or turn on Wait for me.';
+    setTimeout(function () { if (MI.tested) box.hidden = true; }, 6000);
+  }
+  // Reconnect by itself on later visits once the browser has already allowed MIDI
+  try {
+    if (navigator.requestMIDIAccess && navigator.permissions && navigator.permissions.query)
+      navigator.permissions.query({ name:'midi' }).then(function (r) { if (r.state === 'granted') midiConnect(true); }, function () {});
+  } catch (e) {}
+  function midiScan() {
+    var names = [];
+    MI.access.inputs.forEach(function (inp) { inp.onmidimessage = midiMsg; if (inp.state !== 'disconnected') names.push(inp.name || 'MIDI keyboard'); });
+    MI.on = names.length > 0; MI.names = names;
+    midiStatus(MI.on ? 'Connected: ' + names.join(', ') : 'No keyboard found. Plug it in and switch it on; it appears here by itself.');
+    renderMidi(); midiScanTest();
+  }
+  function midiMsg(e) {
+    var d = e.data; if (!d || d.length < 3) return;
+    var st = d[0] & 0xF0, m = d[1], v = d[2];
+    if (st === 0x90 && v > 0) noteIn(m, v, false);
+    else if (st === 0x80 || (st === 0x90 && v === 0)) noteOut(m);
+  }
+  var midiRedraw = 0;
+  function redrawSoon() {
+    if (midiRedraw || S.view !== 'piano') return;
+    midiRedraw = requestAnimationFrame(function () { midiRedraw = 0; drawBoard(); });
+  }
+  function noteIn(m, vel, fromTap) {
+    if (!fromTap) {
+      MI.held[m] = 1; midiTested(m);
+      var a = ac(); if (MI.sound && a) pianoNote(m, a.currentTime + 0.005, 1.2);
+    }
+    if (S.view !== 'piano') return;
+    if (MI.W) waitInput(m);
+    else if (P) judgeTimed(m);
+    else { var inf = scaleMap().map[m % 12]; setPlayText('You played ' + noteLabel(m) + (inf ? ' (' + inf.tok + ' of the scale)' : ' (not in this scale)')); }
+    redrawSoon();
+  }
+  function noteOut(m) { delete MI.held[m]; redrawSoon(); }
+  function flashKey(m, ok) {
+    MI.flash[m] = ok;
+    setTimeout(function () { if (MI.flash[m] === ok) { delete MI.flash[m]; redrawSoon(); } }, 320);
+  }
+  // Timed play: a key counts as right if it matches a note due within a short window either side of now
+  function judgeTimed(m) {
+    if (!P.fh) return;
+    var now = AC.currentTime, tol = Math.max(0.12, Math.min(0.25, P.stepDur * 0.5)), best = null, bd = 9;
+    P.fh.forEach(function (it) {
+      if (!it.notes) return;
+      var d = Math.abs(it.t - now); if (d > tol || d >= bd) return;
+      if (it.notes.some(function (n) { return n && n.m === m; }) && !(it.hit && it.hit[m])) { best = it; bd = d; }
+    });
+    if (best) { best.hit = best.hit || {}; best.hit[m] = 1; MI.hits++; flashKey(m, true); }
+    else { MI.wrong++; flashKey(m, false); }
+    showMidiScore();
+  }
+  function showMidiScore() {
+    var el = $('midiScore'); if (!el) return;
+    el.textContent = (MI.hits || MI.wrong) ? 'Right: ' + MI.hits + (MI.expected && !MI.W ? ' of ' + MI.expected : '') + ' · Wrong keys: ' + MI.wrong : '';
+  }
+  function midiSummary() {
+    if (!MI.hits && !MI.wrong) return '';
+    return 'You played ' + MI.hits + ' of ' + MI.expected + ' notes in time' + (MI.wrong ? ', with ' + MI.wrong + ' wrong key' + (MI.wrong > 1 ? 's' : '') : '') + '.';
+  }
+  // Wait for me: Play holds on each step until every key of that step is pressed
+  function startWait() {
+    var seq = buildPianoSeq();
+    MI.W = { seq:seq, idx:0, got:{}, view:-0.5, raf:0 };
+    MI.hits = 0; MI.wrong = 0; MI.expected = 0; showMidiScore();
+    S.phl = seq[0]; S.cue = null;
+    $('play').textContent = 'Stop'; $('play').setAttribute('aria-pressed', 'true');
+    waitText(); drawBoard(); followNote(); waitAnim();
+  }
+  function stopWait(msg) {
+    if (!MI.W) return;
+    cancelAnimationFrame(MI.W.raf); MI.W = null; S.phl = null;
+    $('play').textContent = 'Play'; $('play').setAttribute('aria-pressed', 'false');
+    setPlayText(msg || ''); drawBoard();
+  }
+  function waitNeed() { return MI.W.seq[MI.W.idx].notes.filter(Boolean).map(function (n) { return n.m; }); }
+  function waitInput(m) {
+    var W = MI.W, need = waitNeed();
+    if (need.indexOf(m) < 0) { MI.wrong++; flashKey(m, false); waitText(); showMidiScore(); return; }
+    W.got[m] = 1; flashKey(m, true);
+    if (need.every(function (x) { return W.got[x]; })) {
+      MI.hits += need.length; W.got = {}; W.idx++;
+      if (W.idx >= W.seq.length) {
+        if (S.loop) { W.idx = 0; W.view = -0.5; }
+        else { var n = MI.hits, w = MI.wrong; stopWait('Finished! ' + n + ' notes played' + (w ? ', ' + w + ' wrong key' + (w > 1 ? 's' : '') : ' with no wrong keys') + '. Press Play to go again.'); showMidiScore(); return; }
+      }
+      S.phl = W.seq[W.idx]; followNote();
+    }
+    waitText(); showMidiScore(); waitAnim();
+  }
+  function waitText() {
+    var W = MI.W, ev = W.seq[W.idx], sm = scaleMap();
+    var parts = ev.notes.filter(Boolean).map(function (n) {
+      var inf = sm.map[n.m % 12];
+      return (S.hands === 'both' ? (n.hand === 'rh' ? 'R ' : 'L ') : '') + (inf ? inf.name : NOTE_NAMES[n.m % 12]) + (Math.floor(n.m / 12) - 1) + (W.got[n.m] ? ' ✓' : '') + (S.fing && n.finger ? ' (finger ' + n.finger + ')' : '');
+    });
+    setPlayText('Wait for me · step ' + (W.idx + 1) + ' of ' + W.seq.length + ' · play ' + parts.join(' + ') + (MI.wrong ? ' · wrong keys ' + MI.wrong : ''));
+  }
+  // slide the falling notes smoothly to the next step
+  function waitAnim() {
+    var W = MI.W; if (!W) return;
+    cancelAnimationFrame(W.raf);
+    (function step() {
+      if (!MI.W) return;
+      var d = W.idx - W.view;
+      W.view = Math.abs(d) < 0.01 ? W.idx : W.view + d * 0.22;
+      if (S.fall) fallRender();
+      if (W.view !== W.idx) W.raf = requestAnimationFrame(step);
+    })();
   }
 
   // ================= Falling notes (piano) =================
@@ -1879,6 +2077,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   // What should be on screen: past/sounding blocks from the log, plus the run ahead, worked out from the play state.
   function fallItems() {
     var beatDur = P ? P.beatDur : 60 / S.bpm, vis = S.fallBars * 4 * beatDur, items = [], now;
+    if (MI.W) {   // Wait for me: the run stands still until the right keys are pressed
+      var wsd = beatDur / S.npb;
+      MI.W.seq.forEach(function (ev, i) { items.push({ t:i * wsd, dur:wsd, notes:ev.notes, line:i % S.npb === 0 ? ((i / S.npb) % 4 === 0 ? 2 : 1) : 0 }); });
+      return { now:MI.W.view * wsd, vis:vis, items:items, live:true };
+    }
     if (P && P.seq && P.seq[0] && P.seq[0].notes) {
       now = AC.currentTime;
       (P.fh || []).forEach(function (it) { if (it.t + (it.dur || 0) > now - 0.05 && it.t < now + vis + 1) items.push(it); });
@@ -2697,6 +2900,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     switch (t.id) {
       case 'play': if (P) stopPlay(); else startPlay(); break;
       case 'trainerBtn': TR.open = !TR.open; trRender(); break;
+      case 'midiBtn':
+        var mo = $('midibox').hidden; $('midibox').hidden = !mo; $('midiBtn').setAttribute('aria-expanded', String(mo));
+        break;
+      case 'midiConnect': midiConnect(); break;
       case 'tGo': if (TR.active) trStop(); else trStart(); break;
       case 'listen':
         if (L.on) stopListen(); else { $('listenbox').hidden = false; showScore(); startListen(); }
@@ -2769,6 +2976,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     if (t.id === 'lbHear') { L.hear = t.checked; return; }
     if (t.id === 'themeSel') { S.theme = t.value; try { localStorage.setItem('fsm-theme', S.theme); } catch (e) {} render(); return; }
     if (t.id === 'fing') { S.fing = t.checked; render(); return; }
+    if (t.id === 'midiWait') { stopPlay(); MI.wait = t.checked; saveMidi(); setPlayText(MI.wait ? 'Wait for me is on: press Play, then play each step to move on.' : ''); return; }
+    if (t.id === 'midiSound') { MI.sound = t.checked; saveMidi(); return; }
     if (t.id === 'fallOn') { S.fall = t.checked; try { localStorage.setItem('fsm-fall', S.fall ? '1' : '0'); } catch (e) {} render(); return; }
     if (t.id === 'fallCol') { S.fallCol = t.value; try { localStorage.setItem('fsm-fallcol', S.fallCol); } catch (e) {} render(); return; }
     if (t.id === 'fallBars') { S.fallBars = +t.value; try { localStorage.setItem('fsm-fallbars', String(S.fallBars)); } catch (e) {} render(); return; }
@@ -2791,7 +3000,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
   $('neck').addEventListener('click', function (e) {
     var a, pk = e.target.closest ? e.target.closest('[data-m]') : null;
-    if (pk) { a = ac(); if (a) pianoNote(+pk.dataset.m, a.currentTime + 0.01, 0.9); return; }
+    if (pk) { a = ac(); if (a) pianoNote(+pk.dataset.m, a.currentTime + 0.01, 0.9); noteIn(+pk.dataset.m, 100, true); return; }
     var r = e.target.closest ? e.target.closest('[data-s]') : null; if (!r) return;
     a = ac(); if (!a) return;
     pluck(stringMidis()[+r.dataset.s] + (+r.dataset.f), a.currentTime + 0.01, 0.6);
@@ -2802,4 +3011,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 })();
 </script>
 
-</body></html>
+</body>
+</html>
