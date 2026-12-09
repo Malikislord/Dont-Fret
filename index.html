@@ -221,7 +221,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .beats i.on { background: var(--ink); border-color: var(--ink); }
 .beats i:first-child.on { background: var(--root); border-color: var(--root); }
 #neck rect[data-s] { cursor: pointer; }
-.tuner { display: block; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tuner { display: block; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 .tuner > summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 38px; cursor: pointer; }
 .tuner > summary::-webkit-details-marker { display: none; }
 .tuner > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-top: -4px; }
@@ -452,6 +452,27 @@ button:disabled { opacity: .45; cursor: not-allowed; }
         </div>
       </div>
     </details>
+    <details class="tuner" id="tunerBox">
+        <summary><span class="tuner-title">&#127925; Tuner</span><span class="tuner-hint">Reference tone for each string</span></summary>
+        <div class="tuner-body">
+        <div class="tuner-head">
+          <label class="field inline"><span class="lbl">Instrument to tune</span>
+            <select id="tuneInst"></select>
+          </label>
+          <label class="field inline"><span class="lbl">Reference pitch</span>
+            <select id="aref">
+              <option value="440">A = 440 Hz (standard)</option>
+              <option value="442">A = 442 Hz</option>
+              <option value="432">A = 432 Hz</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="tuneRepeat" checked> Keep ringing</label>
+          <label class="check"><input type="checkbox" id="showHz"> Show Hz</label>
+          <button type="button" id="tuneAll">Play all strings</button>
+        </div>
+        <div class="tuner-strings" id="tunerStrings"></div>
+        </div>
+      </details>
   </section>
 
   <section class="board-card" aria-label="Fretboard">
@@ -483,27 +504,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       </div>
     </div>
     </div>
-    <details class="tuner fret-only" id="tunerBox">
-      <summary><span class="tuner-title">Tuner</span><span class="tuner-hint">Reference tone for each string</span></summary>
-      <div class="tuner-body">
-      <div class="tuner-head">
-        <label class="field inline"><span class="lbl">Instrument to tune</span>
-          <select id="tuneInst"></select>
-        </label>
-        <label class="field inline"><span class="lbl">Reference pitch</span>
-          <select id="aref">
-            <option value="440">A = 440 Hz (standard)</option>
-            <option value="442">A = 442 Hz</option>
-            <option value="432">A = 432 Hz</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="tuneRepeat" checked> Keep ringing</label>
-        <label class="check"><input type="checkbox" id="showHz"> Show Hz</label>
-        <button type="button" id="tuneAll">Play all strings</button>
-      </div>
-      <div class="tuner-strings" id="tunerStrings"></div>
-      </div>
-    </details>
     <div class="playbar">
       <button type="button" id="play" class="play-btn" aria-pressed="false">Play</button>
       <div class="bpm" role="group" aria-label="Tempo">
