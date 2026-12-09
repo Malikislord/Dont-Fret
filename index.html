@@ -264,6 +264,18 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .size-hint { font-size: .82rem; color: var(--muted); }
 .listen-btn { font-weight: 600; }
+.fretstrip-field { flex: 1 1 100%; }
+.fs-txt { color: var(--ink); font-weight: 600; }
+.fretstrip { position: relative; display: flex; height: 38px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; background: var(--well, transparent); }
+.fretstrip:active { cursor: grabbing; }
+.fretstrip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fretstrip i { flex: 1; border-right: 1px solid var(--line); font: 500 10px var(--font-mono, monospace); font-style: normal; color: var(--muted); display: grid; place-items: end center; padding-bottom: 3px; pointer-events: none; }
+.fretstrip i:last-of-type { border-right: 0; }
+.fretstrip i.on { background: color-mix(in srgb, var(--brand) 38%, transparent); color: var(--ink); }
+.fretstrip b { position: absolute; top: 3px; bottom: 3px; width: 10px; margin-left: -5px; border-radius: 5px; background: var(--brand); box-shadow: 0 0 0 2px var(--surface, #000); pointer-events: none; }
+.seg.practice { flex-wrap: wrap; }
+.seg.practice button { display: inline-flex; align-items: center; gap: 6px; }
+.set-btn { align-self: flex-end; }
 .mdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 7px; vertical-align: 1px; }
 .mdot.on { background: #22C55E; box-shadow: 0 0 8px #22C55E; }
 .midi-status { color: var(--muted); font-size: .9rem; }
@@ -407,7 +419,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 <div class="wrap">
   <header>
-    <h1>Fretboard Scale Maps</h1>
+    <h1>Don&rsquo;t Fret</h1>
     <p class="summary" id="summary"></p>
   </header>
 
@@ -499,20 +511,30 @@ button:disabled { opacity: .45; cursor: not-allowed; }
         <label class="bpm-val"><input id="bpm" type="number" min="30" max="240" step="1" value="70" inputmode="numeric" aria-label="Beats per minute"><span>BPM</span></label>
         <button type="button" id="bpmUp" aria-label="Faster">+</button>
       </div>
-      <label class="field inline"><span class="lbl">Notes per beat</span>
-        <select id="npb">
-          <option value="1">1 · crotchets</option>
-          <option value="2">2 · quavers</option>
-          <option value="3">3 · triplets</option>
-          <option value="4">4 · semiquavers</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" id="clickOn" checked> Click</label>
-      <label class="check"><input type="checkbox" id="countIn" checked> Count in</label>
-      <label class="check"><input type="checkbox" id="loopOn"> Loop</label>
-      <button type="button" id="listen" class="listen-btn scale-only" aria-pressed="false">Listen <span class="beta">beta</span></button>
-      <button type="button" id="trainerBtn" aria-pressed="false" aria-expanded="false">Speed trainer</button>
-      <button type="button" id="midiBtn" class="piano-only" aria-pressed="false" aria-expanded="false"><span class="mdot" id="midiDot"></span>Keyboard</button>
+      <div class="field"><span class="lbl">Practice</span>
+        <div class="seg practice" role="group" aria-label="How to practise">
+          <button type="button" id="pr-play" aria-pressed="true">Play along</button>
+          <button type="button" id="trainerBtn" aria-pressed="false" aria-expanded="false">Speed trainer</button>
+          <button type="button" id="listen" class="listen-btn scale-only" aria-pressed="false">Listen <span class="beta">beta</span></button>
+          <button type="button" id="midiBtn" class="piano-only" aria-pressed="false" aria-expanded="false"><span class="mdot" id="midiDot"></span>Keyboard</button>
+        </div>
+      </div>
+      <button type="button" id="setBtn" class="set-btn" aria-expanded="false" aria-controls="playSettings">&#9881; Settings</button>
+    </div>
+    <div class="trainerbox" id="playSettings" hidden>
+      <div class="tb-row">
+        <label class="field inline"><span class="lbl">Notes per beat</span>
+          <select id="npb">
+            <option value="1">1 · crotchets</option>
+            <option value="2">2 · quavers</option>
+            <option value="3">3 · triplets</option>
+            <option value="4">4 · semiquavers</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="clickOn" checked> Click</label>
+        <label class="check"><input type="checkbox" id="countIn" checked> Count in</label>
+        <label class="check"><input type="checkbox" id="loopOn"> Loop</label>
+      </div>
     </div>
     <div class="trainerbox" id="midibox" hidden>
       <div class="tb-row">
@@ -592,7 +614,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     <div class="scroller" id="scroller"><svg id="neck" role="img" aria-label="Fretboard showing the selected scale"></svg></div>
     <div class="hand-legend piano-only" id="handLegend"></div>
     <div class="look">
-      <label class="field inline scale-only"><span class="lbl">Colour theme</span><select id="themeSel"></select></label>
+      <label class="field inline scale-only"><span class="lbl">Colours</span><select id="themeSel"></select></label>
       <span class="theme-hint scale-only" id="themeHint"></span>
       <div class="field chord-only"><span class="lbl">Neck</span><div class="seg"><button type="button" id="neck-dark">Dark stage</button><button type="button" id="neck-maple">Maple</button></div></div>
     </div>
@@ -605,29 +627,25 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       </div>
     </div>
     <div class="row fret-only scale-only">
-      <label class="field"><span class="lbl">Start at fret</span><select id="from"></select></label>
-      <label class="field"><span class="lbl">End at fret</span><select id="to"></select></label>
-      <div class="field"><span class="lbl">Position</span>
+      <div class="field fretstrip-field"><span class="lbl">Frets shown <span class="fs-txt" id="fsTxt"></span> &middot; drag the ends, or drag the middle to slide</span>
+        <div class="fretstrip" id="fretStrip" tabindex="0" role="group" aria-label="Frets shown. Use the arrow keys to slide, Shift with arrows to change the end."></div>
         <div class="chips">
-          <button type="button" id="shiftL" aria-label="Move window down one fret">&larr; 1 fret</button>
-          <button type="button" id="shiftR" aria-label="Move window up one fret">1 fret &rarr;</button>
           <button type="button" id="q-open">Open to 12</button>
           <button type="button" id="q-whole">Whole neck</button>
           <button type="button" id="q-up">12 to 24</button>
           <button type="button" id="q-box">5-fret box</button>
         </div>
       </div>
+      <div hidden>
+        <select id="from" aria-hidden="true"></select><select id="to" aria-hidden="true"></select>
+        <button type="button" id="shiftL" tabindex="-1">&larr;</button><button type="button" id="shiftR" tabindex="-1">&rarr;</button>
+      </div>
     </div>
     <div class="row scale-only">
-      <div class="field"><span class="lbl">Colours</span>
-        <div class="chips">
-          <button type="button" id="col-note">One colour per note</button>
-          <button type="button" id="col-role">Root and chord tones</button>
-        </div>
-      </div>
+      <label class="check"><input type="checkbox" id="colRole"> Highlight chord tones</label>
       <label class="check"><input type="checkbox" id="ghost"> Also label notes outside the scale</label>
     </div>
-    <div class="legend scale-only" id="legend"></div>
+    <div class="legend" id="legend"></div>
     <div class="notes scale-only" id="notes"></div>
   </section>
 
@@ -1258,6 +1276,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   function applyView() {
     var piano = S.view === 'piano', chords = chordsOn(), i, els;
     if (!piano) { $('midibox').hidden = true; $('midiBtn').setAttribute('aria-expanded', 'false'); }
+    syncPractice();
     els = document.querySelectorAll('.fret-only, .piano-only, .scale-only, .chord-only');
     for (i = 0; i < els.length; i++) {
       var c = els[i].classList;
@@ -1265,7 +1284,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     }
     $('view-fret').setAttribute('aria-checked', !piano);
     $('view-piano').setAttribute('aria-checked', piano);
-    document.querySelector('h1').textContent = piano ? 'Piano Scale Maps' : (chords ? 'Fretboard Chord Maps' : 'Fretboard Scale Maps');
+    document.querySelector('h1').textContent = 'Don\u2019t Fret';
     if (!piano) $('neck').setAttribute('aria-label', 'Fretboard showing the selected scale');
   }
   function renderPianoPanel() {
@@ -1289,7 +1308,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   function render() {
     var sm = scaleMap(), r = ROOTS[S.root], sc = SCALES[S.scale];
 
-    $('summary').textContent = r.n + ' ' + sc.n + ': ' + sm.list.map(function (o) { return o.name; }).join(' ');
+    $('summary').textContent = (S.view === 'piano' ? 'Piano' : 'Guitar and bass') + ' \u00b7 ' + r.n + ' ' + sc.n;
 
     // keys
     $('keys').innerHTML = ROOTS.map(function (k, i) {
@@ -1333,13 +1352,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       fromEl.innerHTML = a; toEl.innerHTML = b;
     }
     fromEl.value = S.from; toEl.value = S.to;
+    renderStrip();
 
     $('ghost').checked = S.ghost;
     var T = theme(), em = effMode();
-    $('col-note').setAttribute('aria-pressed', em === 'note');
-    $('col-role').setAttribute('aria-pressed', em === 'role');
-    $('col-note').disabled = !T.pc;
-    $('col-note').title = T.pc ? '' : 'This theme colours by root and chord tones only';
+    $('colRole').checked = em === 'role';
+    $('colRole').disabled = !T.pc;
+    $('colRole').parentNode.title = T.pc ? 'Colour the root, 3rd, 5th and 7th instead of every note' : 'This theme always highlights chord tones';
+    $('legend').hidden = em !== 'role' || chordsOn();   // the colour key only matters when chord tones are highlighted
 
     var tsel = $('themeSel');
     var newLook = S.look === 'rosewood' || S.look === 'amp';
@@ -1882,6 +1902,66 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   }
 
 
+
+  // ---- Practice choice: Play along / Speed trainer / Listen / Keyboard (one open at a time) ----
+  function closePractice(except) {
+    if (except !== 'trainer' && TR.open) { if (TR.active) trStop(); TR.open = false; trRender(); }
+    if (except !== 'listen' && L.on) stopListen();
+    if (except !== 'keys' && !$('midibox').hidden) { $('midibox').hidden = true; $('midiBtn').setAttribute('aria-expanded', 'false'); }
+    syncPractice();
+  }
+  function syncPractice() {
+    var tr = !!TR.open, li = !!L.on, ke = !$('midibox').hidden;
+    $('trainerBtn').setAttribute('aria-pressed', String(tr));
+    $('listen').setAttribute('aria-pressed', String(li));
+    $('midiBtn').setAttribute('aria-pressed', String(ke));
+    $('pr-play').setAttribute('aria-pressed', String(!tr && !li && !ke));
+  }
+
+  // ---- Frets shown: one strip, drag an end to resize or the middle to slide ----
+  var FMAX = 24;
+  function renderStrip() {
+    var el = $('fretStrip'); if (!el) return;
+    var cells = '', f;
+    for (f = 0; f <= FMAX; f++) cells += '<i class="' + (f >= S.from && f <= S.to ? 'on' : '') + '">' + ([0, 3, 5, 7, 9, 12, 15, 17, 19, 21, 24].indexOf(f) >= 0 ? f : '') + '</i>';
+    var w = 100 / (FMAX + 1);
+    cells += '<b style="left:' + (S.from * w + 0.6).toFixed(2) + '%"></b><b style="left:' + ((S.to + 1) * w - 0.6).toFixed(2) + '%"></b>';
+    el.innerHTML = cells;
+    $('fsTxt').textContent = S.from === 0 ? 'open to ' + S.to : S.from + ' to ' + S.to;
+  }
+  (function () {
+    var el = $('fretStrip'), drag = null;
+    function fretAt(e) { var r = el.getBoundingClientRect(); return Math.max(0, Math.min(FMAX, Math.floor((e.clientX - r.left) / r.width * (FMAX + 1)))); }
+    function apply(a, b) {
+      a = Math.max(0, Math.min(FMAX - 1, a)); b = Math.max(a + 1, Math.min(FMAX, b));
+      if (a !== S.from || b !== S.to) { S.from = a; S.to = b; clampWindow(); render(); }
+    }
+    el.addEventListener('pointerdown', function (e) {
+      var f = fretAt(e); stopPlay(); tunerStop(true);
+      var dA = Math.abs(f - S.from), dB = Math.abs(f - S.to);
+      if (f > S.from && f < S.to && dA > 1 && dB > 1) drag = { mode:'move', start:f, a:S.from, b:S.to };
+      else drag = { mode: dA <= dB ? 'a' : 'b' };
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      if (drag.mode === 'a') apply(Math.min(f, S.to - 1), S.to); else if (drag.mode === 'b') apply(S.from, Math.max(f, S.from + 1));
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var f = fretAt(e);
+      if (drag.mode === 'a') apply(Math.min(f, S.to - 1), S.to);
+      else if (drag.mode === 'b') apply(S.from, Math.max(f, S.from + 1));
+      else { var d = f - drag.start, span = drag.b - drag.a; d = Math.max(-drag.a, Math.min(FMAX - drag.b, d)); apply(drag.a + d, drag.a + d + span); }
+    });
+    function end() { drag = null; }
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('keydown', function (e) {
+      var k = e.key; if (k !== 'ArrowLeft' && k !== 'ArrowRight') return;
+      e.preventDefault(); stopPlay(); var d = k === 'ArrowLeft' ? -1 : 1;
+      if (e.shiftKey) apply(S.from, S.to + d);
+      else if (S.from + d >= 0 && S.to + d <= FMAX) apply(S.from + d, S.to + d);
+    });
+  })();
+
   // ================= Keyboard input (Web MIDI) and "Wait for me" =================
   var MI = { access:null, on:false, names:[], held:{}, flash:{}, wait:false, sound:false, hits:0, wrong:0, expected:0, W:null };
   try { var mj = JSON.parse(localStorage.getItem('fsm-midi') || '{}'); MI.wait = !!mj.wait; MI.sound = !!mj.sound; } catch (e) {}
@@ -1889,7 +1969,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   function midiStatus(t) { $('midiStatus').textContent = t; }
   function renderMidi() {
     $('midiDot').className = 'mdot' + (MI.on ? ' on' : '');
-    $('midiBtn').setAttribute('aria-pressed', String(MI.on));
+    syncPractice();
     $('midiConnect').textContent = MI.on ? 'Reconnect' : 'Connect keyboard';
     $('midiWait').checked = MI.wait; $('midiSound').checked = MI.sound;
   }
@@ -2292,7 +2372,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
       L.stream = stream; L.on = true;
       var src = a.createMediaStreamSource(stream), an = a.createAnalyser();
       an.fftSize = 4096; src.connect(an); L.an = an; L.buf = new Float32Array(an.fftSize);
-      $('listen').setAttribute('aria-pressed', 'true'); $('listen').innerHTML = 'Listening <span class="beta">beta</span>';
+      $('listen').setAttribute('aria-pressed', 'true'); $('listen').innerHTML = 'Listening <span class="beta">beta</span>'; syncPractice();
       resetScore();
       L.timer = setInterval(listenTick, 40);
       if (P) lbMsg('Play along: each note is scored in its beat.'); else followStart();
@@ -2309,7 +2389,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     clearInterval(L.timer); L.timer = null;
     if (L.stream) L.stream.getTracks().forEach(function (t) { t.stop(); });
     L.stream = null; L.an = null; L.on = false; L.follow = null; L.wins = []; S.flash = null;
-    $('listen').setAttribute('aria-pressed', 'false'); $('listen').innerHTML = 'Listen <span class="beta">beta</span>';
+    $('listen').setAttribute('aria-pressed', 'false'); $('listen').innerHTML = 'Listen <span class="beta">beta</span>'; syncPractice();
     if (!keepBox) $('listenbox').hidden = true;
     if (!P) { S.hl = null; S.phl = null; drawBoard(); }
   }
@@ -2411,7 +2491,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   function trMsg(t, cls) { var e = $('tMsg'); e.textContent = t; e.className = 'tb-msg' + (cls ? ' ' + cls : ''); }
   function trRender() {
     $('trainerbox').hidden = !TR.open;
-    $('trainerBtn').setAttribute('aria-pressed', TR.active); $('trainerBtn').setAttribute('aria-expanded', TR.open);
+    $('trainerBtn').setAttribute('aria-expanded', TR.open); syncPractice();
     $('tGo').textContent = TR.active ? 'Stop trainer' : 'Start trainer';
     var span = Math.max(1, TR.target - TR.start), pct = TR.active ? Math.max(0, Math.min(100, 100 * (TR.bpm - TR.start) / span)) : 0;
     $('tBar').style.width = pct + '%';
@@ -2755,7 +2835,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   function renderChordInfo() {
     var C = chordState(); if (!C.ch) return;
     var T = CTYPES[C.ch.id];
-    $('summary').textContent = C.ch.name + ': ' + C.tones.map(function (t) { return t.name; }).join(' ');
+    $('summary').textContent = 'Guitar and bass \u00b7 Chords \u00b7 ' + C.ch.name;
     $('info').innerHTML =
       '<div class="info-head"><span class="info-group">Chord in ' + esc(ROOTS[S.root].n + ' ' + S.ckey) + '</span><h2>' + esc(C.ch.name) + ' · ' + esc(T.n) + '</h2>' +
       '<p class="formula">' + esc(T.f) + ' &nbsp;=&nbsp; ' + C.tones.map(function (t) { return esc(t.name); }).join(' &nbsp; ') + '</p></div>' +
@@ -2899,14 +2979,18 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     }
     switch (t.id) {
       case 'play': if (P) stopPlay(); else startPlay(); break;
-      case 'trainerBtn': TR.open = !TR.open; trRender(); break;
+      case 'pr-play': closePractice(); break;
+      case 'trainerBtn': if (!TR.open) closePractice('trainer'); TR.open = !TR.open; trRender(); break;
       case 'midiBtn':
-        var mo = $('midibox').hidden; $('midibox').hidden = !mo; $('midiBtn').setAttribute('aria-expanded', String(mo));
+        var mo = $('midibox').hidden; if (mo) closePractice('keys');
+        $('midibox').hidden = !mo; $('midiBtn').setAttribute('aria-expanded', String(mo)); syncPractice();
         break;
+      case 'setBtn':
+        var so = $('playSettings').hidden; $('playSettings').hidden = !so; $('setBtn').setAttribute('aria-expanded', String(so)); break;
       case 'midiConnect': midiConnect(); break;
       case 'tGo': if (TR.active) trStop(); else trStart(); break;
       case 'listen':
-        if (L.on) stopListen(); else { $('listenbox').hidden = false; showScore(); startListen(); }
+        if (L.on) stopListen(); else { closePractice('listen'); $('listenbox').hidden = false; showScore(); startListen(); }
         break;
       case 'zoom-l': case 'zoom-m': case 'zoom-s':
         S.zoom = t.id.slice(5); try { localStorage.setItem('fsm-zoom', S.zoom); } catch (e) {} drawBoard(); followNote(); break;
@@ -2976,6 +3060,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     if (t.id === 'lbHear') { L.hear = t.checked; return; }
     if (t.id === 'themeSel') { S.theme = t.value; try { localStorage.setItem('fsm-theme', S.theme); } catch (e) {} render(); return; }
     if (t.id === 'fing') { S.fing = t.checked; render(); return; }
+    if (t.id === 'colRole') { S.colorMode = t.checked ? 'role' : 'note'; render(); return; }
     if (t.id === 'midiWait') { stopPlay(); MI.wait = t.checked; saveMidi(); setPlayText(MI.wait ? 'Wait for me is on: press Play, then play each step to move on.' : ''); return; }
     if (t.id === 'midiSound') { MI.sound = t.checked; saveMidi(); return; }
     if (t.id === 'fallOn') { S.fall = t.checked; try { localStorage.setItem('fsm-fall', S.fall ? '1' : '0'); } catch (e) {} render(); return; }
