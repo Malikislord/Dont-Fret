@@ -700,6 +700,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     </div>
     <div class="row fall-row">
       <label class="check"><input type="checkbox" id="fallOn" checked> Falling notes</label>
+      <label class="field inline"><span class="lbl">Block style</span>
+        <select id="fallSty">
+          <option value="glow">Glow · hand colours</option>
+          <option value="classic">Classic</option>
+        </select>
+      </label>
       <label class="field inline"><span class="lbl">Block colours</span>
         <select id="fallCol">
           <option value="full">Full colour</option>
@@ -959,6 +965,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   var MAXS = 8;
 
   var S = { inst:'gtr6', tuning:[4,9,2,7,11,4], root:0, scale:0, from:0, to:24, labels:'notes', ghost:false, colorMode:'note', theme:'classic', low:'guitar', bpm:70, npb:1, click:true, countIn:true, loop:false, hl:null, timbre:null, aref:440, tuneRepeat:true, showHz:false, view:'fret', look:'original', boardStyle:'look', zoom:'l', hands:'rh', octs:1, pbg:'dark', fing:true, phl:null, fall:true, fallCol:'full', fallBars:1, mode:'scales', ckey:'major', cfam:'triad', cidx:0, croot:true, cstyleG:'full', cstyleB:'set', vi:0, neck:'dark', cplay:'arp' };
+  S.fallSty = 'glow';
+  try { S.fallSty = localStorage.getItem('fsm-fallsty') === 'classic' ? 'classic' : 'glow'; } catch (e) {}
   try { var lk = localStorage.getItem('fsm-look'); if (lk === 'rosewood' || lk === 'amp' || lk === 'light') S.look = lk; } catch (e) {}
   try { var sz = localStorage.getItem('fsm-zoom'); if (sz === 'm' || sz === 's') S.zoom = sz; } catch (e) {}
   try { var sv = localStorage.getItem('fsm-view'); if (sv === 'piano') S.view = 'piano'; S.pbg = localStorage.getItem('fsm-pbg') === 'light' ? 'light' : 'dark'; } catch (e) {}
@@ -1335,8 +1343,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     $('pbg-light').setAttribute('aria-pressed', S.pbg === 'light');
     $('pbg-dark').setAttribute('aria-pressed', S.pbg === 'dark');
     $('fing').checked = S.fing;
-    $('fallOn').checked = S.fall; $('fallCol').value = S.fallCol; $('fallBars').value = String(S.fallBars);
-    $('fallCol').disabled = $('fallBars').disabled = !S.fall;
+    $('fallOn').checked = S.fall; $('fallCol').value = S.fallCol; $('fallBars').value = String(S.fallBars); $('fallSty').value = S.fallSty;
+    $('fallCol').disabled = !S.fall || S.fallSty === 'glow'; $('fallBars').disabled = $('fallSty').disabled = !S.fall;
+    $('fallCol').title = S.fallSty === 'glow' ? 'The Glow style always uses blue and pink for the hands' : '';
     $('fingNote').textContent = fingFamily() ? '' : 'Finger numbers are shown for major and minor scales.';
     $('handLegend').innerHTML = activeHands().map(function (hnd) {
       return '<span><i style="background:' + HAND_COL[hnd] + '"></i>' + (hnd === 'rh' ? 'Right hand' : 'Left hand') + '</span>';
@@ -2155,7 +2164,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     dark:  { lane:'#2A3038', sep:'#0B0E12', blk:'#0B0D10', beat:'#363E48', bar:'#56616E' },
     light: { lane:'#E2E6EA', sep:'#9AA3AD', blk:'#3A4048', beat:'#CBD1D7', bar:'#8E98A3' },
     rose:  { lane:'#4A2E1F', sep:'#1C110B', blk:'#20140D', beat:'#5E3D2A', bar:'#8A6545' },
-    amp:   { lane:'#E2C58E', sep:'#A88654', blk:'#3A2C1E', beat:'#C9A86E', bar:'#8E6C3E' }
+    amp:   { lane:'#E2C58E', sep:'#A88654', blk:'#3A2C1E', beat:'#C9A86E', bar:'#8E6C3E' },
+    glow:  { lane:'#07090F', sep:'rgba(255,255,255,.05)', blk:'#000', beat:'rgba(255,255,255,.07)', bar:'rgba(255,255,255,.2)' }
   };
   function fallGeometry(xOf, ww, bw, W, FH, showF) {
     var lanes = {}, lb = bw - 4;   // black-key lanes just under the width of the black keys
@@ -2170,7 +2180,57 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     });
     return { lanes:lanes, W:W, FH:FH, ww:ww, showF:showF };
   }
+    // Glow style for the falling notes: near-black stage, faint lane tints, glossy hand-coloured blocks that brighten as they near the key.
+  // No blur filters (they are slow on phones): the glow is a few soft translucent layers and pre-made gradients.
+  var GLOW = { rh:'#3B8BFF', lh:'#FF4F9A', root:'#FFC247' };
+  function glowShade(hex, t) {
+    var c = hex.replace('#', ''), v = [0, 2, 4].map(function (i) { var x = parseInt(c.substr(i, 2), 16); return Math.round(t >= 0 ? x + (255 - x) * t : x * (1 + t)); });
+    return 'rgb(' + v.join(',') + ')';
+  }
+  function fallLanesGlow(G) {
+    var o = [], W = G.W, FH = G.FH, sm = scaleMap(), k;
+    G.sty = 'glow';
+    o.push('<defs><clipPath id="fallClip"><rect x="0" y="0" width="' + W + '" height="' + FH + '"/></clipPath>');
+    o.push('<linearGradient id="fgBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060B"/><stop offset="1" stop-color="#0B0E1A"/></linearGradient>');
+    o.push('<linearGradient id="fgLane" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4F8CFF" stop-opacity=".30"/><stop offset=".55" stop-color="#4F8CFF" stop-opacity=".09"/><stop offset="1" stop-color="#4F8CFF" stop-opacity="0"/></linearGradient>');
+    ['rh', 'lh'].forEach(function (hd) {
+      var c = GLOW[hd];
+      o.push('<linearGradient id="fgB' + hd + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + glowShade(c, .42) + '"/><stop offset=".55" stop-color="' + c + '"/><stop offset="1" stop-color="' + glowShade(c, -.25) + '"/></linearGradient>');
+      o.push('<linearGradient id="fgM' + hd + '" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="' + glowShade(c, .5) + '" stop-opacity=".75"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></linearGradient>');
+      o.push('<radialGradient id="fgL' + hd + '"><stop offset="0" stop-color="' + glowShade(c, .3) + '" stop-opacity=".95"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>');
+    });
+    o.push('</defs><rect x="0" y="0" width="' + W + '" height="' + FH + '" fill="url(#fgBg)"/><g clip-path="url(#fallClip)">');
+    Object.keys(G.lanes).forEach(function (m) {
+      var L = G.lanes[m]; if (!sm.map[m % 12]) return;
+      o.push('<rect x="' + L.l + '" y="0" width="' + (L.r - L.l) + '" height="' + FH + '" rx="3" fill="url(#fgLane)"/>');
+    });
+    for (k = 0; k <= Math.round(W / G.ww); k++) o.push('<line x1="' + k * G.ww + '" y1="0" x2="' + k * G.ww + '" y2="' + FH + '" stroke="#fff" stroke-opacity=".05" stroke-width="1.5"/>');
+    Object.keys(G.lanes).forEach(function (m) { var L = G.lanes[m]; if (L.black) o.push('<rect x="' + L.ll + '" y="0" width="' + (L.lr - L.ll) + '" height="' + FH + '" fill="#000" fill-opacity=".38"/>'); });
+    o.push('<g id="fallG"></g></g>');
+    o.push('<rect id="fallHit" x="0" y="' + (FH - 2) + '" width="' + W + '" height="3" fill="#fff" opacity=".4"/>');
+    return o.join('');
+  }
+  function glowBlock(o, n, isRoot, x, w, yt, yb, h, dist, sounding, cue, lab, finger, FH) {
+    var hd = n.hand === 'lh' ? 'lh' : 'rh', c = GLOW[hd], cx = x + w / 2, rx = Math.min(9, w / 2);
+    var prox = sounding ? 1 : Math.max(0, 1 - Math.max(0, dist) / 0.4), ga = (sounding || cue) ? 1 : 0.15 + 0.85 * prox * prox;
+    if (sounding) {   // a beam of light rising from the key, and a bloom where it lands
+      var bh = Math.min(FH * 0.6, 190);
+      o.push('<rect x="' + (x + w * .12) + '" y="' + (FH - bh) + '" width="' + (w * .76) + '" height="' + bh + '" fill="url(#fgM' + hd + ')"/>');
+      o.push('<ellipse cx="' + cx + '" cy="' + (FH - 1) + '" rx="' + (w * 1.3).toFixed(1) + '" ry="16" fill="url(#fgL' + hd + ')"/>');
+    }
+    if (ga > 0.08) [[8, .07], [5, .11], [2.5, .18]].forEach(function (p) {
+      o.push('<rect x="' + (x - p[0]) + '" y="' + (yt - p[0]).toFixed(1) + '" width="' + (w + p[0] * 2) + '" height="' + (h + p[0] * 2).toFixed(1) + '" rx="' + (rx + p[0]) + '" fill="' + c + '" fill-opacity="' + (p[1] * ga * 1.6).toFixed(3) + '"/>');
+    });
+    o.push('<rect x="' + x + '" y="' + yt.toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '" rx="' + rx + '" fill="url(#fgB' + hd + ')"/>');
+    o.push('<rect x="' + (x + 1.2) + '" y="' + (yt + 1.2).toFixed(1) + '" width="' + (w - 2.4) + '" height="' + Math.max(2, Math.min(h - 2, 6)).toFixed(1) + '" rx="' + Math.max(1, rx - 2) + '" fill="#fff" fill-opacity="' + (0.2 + 0.2 * ga).toFixed(2) + '"/>');
+    if (isRoot) o.push('<rect x="' + (x + 1) + '" y="' + (yt + 1).toFixed(1) + '" width="' + (w - 2) + '" height="' + Math.max(1, h - 2).toFixed(1) + '" rx="' + Math.max(1, rx - 1) + '" fill="none" stroke="' + GLOW.root + '" stroke-width="2"/>');
+    var room = h >= 44, fsz = w >= 22 ? (lab.length > 1 ? 11.5 : 13.5) : (lab.length > 1 ? 9.5 : 12);
+    var txt = 'fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2px;font-size:';
+    if (h >= 20 && (room || !finger)) o.push('<text class="dot-label" style="' + txt + fsz + 'px" x="' + cx + '" y="' + (yt + 15).toFixed(1) + '">' + esc(lab) + '</text>');
+    if (finger && h >= 20) o.push('<text class="dot-label" style="fill:#fff;font-weight:700;font-size:12px;fill-opacity:' + (room ? '.85' : '1') + '" x="' + cx + '" y="' + (room ? yb - 11 : (yt + yb) / 2).toFixed(1) + '">' + finger + '</text>');
+  }
   function fallLanes(G, sty, bg) {
+    if (S.fallSty === 'glow') return fallLanesGlow(G);
     var C = FALL_STY[sty], o = [], W = G.W, FH = G.FH;
     G.sty = sty;
     o.push('<defs><clipPath id="fallClip"><rect x="0" y="0" width="' + W + '" height="' + FH + '"/></clipPath></defs>');
@@ -2249,6 +2309,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
         var L = FG.lanes[n.m]; if (!L) return;
         var pc = n.m % 12, info = sm.map[pc], bs = blockStyle(pc, info), isRoot = pc === rootPc;
         var x = L.l, w = L.r - L.l, h = yb - yt, cx = x + w / 2, rx = look === 'rose' ? Math.min(w / 2, 10) : 6;
+        if (look === 'glow') {
+          var glab = info ? (S.labels === 'notes' ? info.name : info.tok) : NOTE_NAMES[pc];
+          o.push('<g opacity="' + op + '">');
+          glowBlock(o, n, isRoot, x, w, yt, yb, h, (it.t - F.now) / F.vis, sounding, cue, glab, (FG.showF && n.finger) ? n.finger : '', FH);
+          o.push('</g>');
+          return;
+        }
         var fill, stroke, sw, ink;
         if (look === 'amp') {
           var oc = min ? (isRoot ? '#FFB327' : HAND_COL[n.hand]) : bs.fill;
@@ -3101,6 +3168,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     if (t.id === 'midiWait') { stopPlay(); MI.wait = t.checked; saveMidi(); setPlayText(MI.wait ? 'Wait for me is on: press Play, then play each step to move on.' : ''); return; }
     if (t.id === 'midiSound') { MI.sound = t.checked; saveMidi(); return; }
     if (t.id === 'fallOn') { S.fall = t.checked; try { localStorage.setItem('fsm-fall', S.fall ? '1' : '0'); } catch (e) {} render(); return; }
+    if (t.id === 'fallSty') { S.fallSty = t.value === 'classic' ? 'classic' : 'glow'; try { localStorage.setItem('fsm-fallsty', S.fallSty); } catch (e) {} render(); return; }
     if (t.id === 'fallCol') { S.fallCol = t.value; try { localStorage.setItem('fsm-fallcol', S.fallCol); } catch (e) {} render(); return; }
     if (t.id === 'fallBars') { S.fallBars = +t.value; try { localStorage.setItem('fsm-fallbars', String(S.fallBars)); } catch (e) {} render(); return; }
     if (t.id === 'countIn') { S.countIn = t.checked; return; }
